@@ -57,17 +57,15 @@ def scan_port(host: str, port: int, timeout: float):
     为什么用 with? —— socket 是系统资源,不关会泄漏。
     为什么只连不发数据? —— 对很多服务来说,连上就够了,能知道它在。
     """
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.settimeout(timeout)
-    try:
-        # connect 成功 = 三次握手完成 = 端口开放
-        sock.connect((host, port))
-        return port, True, COMMON_PORTS.get(port, "未知服务")
-    except (socket.timeout, ConnectionRefusedError, OSError):
-        # 超时 / 拒绝 / 网络不可达,都算"没开"。这是正常结果,不是错误。
-        return port, False, None
-    finally:
-        sock.close()
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(timeout)
+        try:
+            # connect 成功 = 三次握手完成 = 端口开放
+            sock.connect((host, port))
+            return port, True, COMMON_PORTS.get(port, "未知服务")
+        except (socket.timeout, ConnectionRefusedError, OSError):
+            # 超时 / 拒绝 / 网络不可达,都算"没开"。这是正常结果,不是错误。
+            return port, False, None
 
 
 def parse_ports(ports_str: str):
